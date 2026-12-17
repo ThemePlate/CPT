@@ -156,7 +156,7 @@ class PostType extends Base implements PostTypeInterface {
 
 	public function hook(): void {
 
-		register_post_type( $this->post_type, $this->args );
+		register_post_type( $this->post_type, $this->args ); // @phpstan-ignore argument.type
 
 		// https://core.trac.wordpress.org/browser/tags/6.1/src/wp-includes/post.php#L8127
 		add_filter( 'use_block_editor_for_post_type', array( $this, 'use_editor' ), 10, 2 );

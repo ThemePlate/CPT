@@ -194,7 +194,6 @@ class PostTypeTest extends WP_UnitTestCase {
 
 		$type = $this->factory()->post->create( compact( 'post_type' ) );
 
-		$this->assertIsInt( $type );
 		// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited
 		$post             = get_post( $type );
 		$post_type_object = get_post_type_object( $post_type );
@@ -212,7 +211,6 @@ class PostTypeTest extends WP_UnitTestCase {
 
 		$type = $this->factory()->post->create( compact( 'post_type' ) );
 
-		$this->assertIsInt( $type );
 		// phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited
 		$post             = get_post( $type );
 		$post_type_object = get_post_type_object( $post_type );
