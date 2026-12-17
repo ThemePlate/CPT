@@ -16,7 +16,8 @@
 
 - Affects: code that calls `config()` on a `PostType` or `Taxonomy`, including through a
   `CommonInterface` type, and subclasses that override `config()` or call `parent::config()`.
-- If not migrated: a call fails with `Error: Call to undefined method`. A subclass's own
+- If not migrated: a call fails with `Error`, for example
+  `Call to undefined method ThemePlate\CPT\PostType::config()`. A subclass's own
   `config()` method is no longer called during construction, so the logic it held stops
   running silently.
 - Migrate: the constructor array is now the only way to pass settings in bulk. Use one of
@@ -167,6 +168,7 @@ This recipe also covers code that relied on a late `classic_editor` key reaching
 
   	// Logic your config() override ran before parent::config().
 
+  	// 2.x's config() body:
   	$this->args = array_replace_recursive( $this->defaults, $this->args, $args );
 
   	if ( isset( $args['public'] ) && ! $args['public'] ) {
@@ -195,21 +197,42 @@ This recipe also covers code that relied on a late `classic_editor` key reaching
   set keys that the generated labels also set, such as `name` or `menu_name`.
 - If not migrated: nothing fails. Those keys now take effect, at construction and after
   every `labels()` call, where 2.x replaced them with the generated labels.
-- Migrate: to keep the 2.x labels, drop those keys from the constructor's `labels`.
+- Migrate: to keep the 2.x labels, drop those keys from the constructor's `labels`:
+
+  ```php
+  // 2.x: the name label is "Books"
+  new PostType( 'book', array( 'labels' => array( 'name' => 'Library' ) ) );
+  // 3.0, same labels as 2.x
+  new PostType( 'book' );
+  ```
 
 #### An explicit constructor `rewrite` wins over `public => false`
 
 - Affects: constructor arrays with both `public => false` and a `rewrite` value.
 - If not migrated: nothing fails. WordPress receives the given `rewrite` (`true` or an
   array) where 2.x sent `false`.
-- Migrate: to keep the 2.x result, set `'rewrite' => false`.
+- Migrate: to keep the 2.x result, set `'rewrite' => false`:
+
+  ```php
+  // 2.x: rewrite is false
+  new PostType( 'book', array( 'public' => false, 'rewrite' => array( 'slug' => 'library' ) ) );
+  // 3.0, same result as 2.x
+  new PostType( 'book', array( 'public' => false, 'rewrite' => false ) );
+  ```
 
 #### An explicit constructor slug survives `labels()`
 
 - Affects: a constructor slug equal to the slug derived from the name, followed by a
   `labels()` call, which in 2.x replaced it with a slug from the new plural label.
 - If not migrated: nothing fails. The constructor slug is kept.
-- Migrate: to keep the 2.x result, omit the slug, or pass the final 2.x slug.
+- Migrate: to keep the 2.x result, omit the slug, or pass the final 2.x slug:
+
+  ```php
+  // 2.x: the slug is "volumes"
+  ( new PostType( 'book', array( 'rewrite' => array( 'slug' => 'books' ) ) ) )->labels( 'Volume', 'Volumes' );
+  // 3.0, same result as 2.x
+  ( new PostType( 'book' ) )->labels( 'Volume', 'Volumes' );
+  ```
 
 #### A late partial `rewrite` loses WordPress's defaults
 
@@ -221,7 +244,14 @@ This recipe also covers code that relied on a late `classic_editor` key reaching
   back to the registered name. In the constructor, ThemePlate's defaults fill those keys
   instead: `with_front => false` and the derived slug.
 - Migrate: to keep the 2.x result, add `'with_front' => true` when the array does not set
-  `with_front`, and add the registered name as the slug only when the array sets no slug.
+  `with_front`, and add the registered name as the slug only when the array sets no slug:
+
+  ```php
+  // 2.x
+  ( new PostType( 'book' ) )->public( false )->config( array( 'rewrite' => array( 'pages' => false ) ) );
+  // 3.0, same rewrite settings as 2.x
+  new PostType( 'book', array( 'public' => false, 'rewrite' => array( 'pages' => false, 'with_front' => true, 'slug' => 'book' ) ) );
+  ```
 
 #### `classic_editor` from a late `config()` takes effect
 
@@ -230,4 +260,11 @@ This recipe also covers code that relied on a late `classic_editor` key reaching
 - If not migrated: nothing fails. In 2.x the key never switched the editor, and it was
   passed on to `register_post_type()`. In the constructor it selects the editor, and it is
   not passed on.
-- Migrate: to keep the 2.x editor selection, drop the key.
+- Migrate: to keep the 2.x editor selection, drop the key:
+
+  ```php
+  // 2.x: the block editor stays on
+  ( new PostType( 'book' ) )->config( array( 'classic_editor' => true ) );
+  // 3.0, same editor as 2.x
+  new PostType( 'book' );
+  ```
