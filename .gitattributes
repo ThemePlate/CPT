@@ -3,6 +3,7 @@
 .aagh export-ignore
 .editorconfig export-ignore
 .gitattributes export-ignore
+.github export-ignore
 .gitignore export-ignore
 tests export-ignore
 phpcs.xml export-ignore
