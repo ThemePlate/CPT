@@ -104,7 +104,7 @@ class Taxonomy extends Base implements TaxonomyInterface {
 
 	public function hook(): void {
 
-		register_taxonomy( $this->taxonomy, $this->object_type, $this->args );
+		register_taxonomy( $this->taxonomy, $this->object_type, $this->args ); // @phpstan-ignore argument.type
 
 		// https://core.trac.wordpress.org/browser/tags/6.0/src/wp-admin/includes/edit-tag-messages.php#L49
 		add_filter( 'term_updated_messages', array( $this, 'custom_messages' ) );
