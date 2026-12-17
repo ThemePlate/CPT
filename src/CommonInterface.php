@@ -11,9 +11,6 @@ interface CommonInterface {
 	/** @return array<string, mixed> */
 	public function defaults(): array;
 
-	/** @param array<string, mixed> $config */
-	public function config( array $config ): self;
-
 	public function description( string $description ): self;
 
 	public function hierarchical( bool $hierarchical ): self;
