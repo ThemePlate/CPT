@@ -177,6 +177,7 @@ This recipe also covers code that relied on a late `classic_editor` key reaching
 
   	// Logic your config() override ran after parent::config().
 
+  	// 2.x's own initialize() step:
   	if ( isset( $args['public'] ) && ! $args['public'] ) {
   		$this->args['rewrite'] = false;
   	}

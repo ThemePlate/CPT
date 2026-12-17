@@ -218,6 +218,32 @@ class PostTypeTest extends WP_UnitTestCase {
 		$this->assertTrue( $args['rewrite'] );
 	}
 
+	public function test_overridden_apply_opts_out_of_constructor_rules(): void {
+		$args = $this->registered_args(
+			'register_post_type_args',
+			function () {
+				$type = new class( 'test', array(
+					'labels'  => array( 'name' => 'Custom Tests' ),
+					'rewrite' => array( 'slug' => 'tests' ),
+				) ) extends PostType {
+					/** @param array<string, string> $labels */
+					protected function apply( array $labels, string $plural ): void {
+						$this->args['labels'] = array_merge( $this->args['labels'], $labels );
+
+						if ( false !== $this->args['rewrite'] && $this->defaults['rewrite']['slug'] === $this->args['rewrite']['slug'] ) {
+							$this->args['rewrite']['slug'] = $this->slugify( $plural );
+						}
+					}
+				};
+
+				$type->labels( 'Want', 'Wants' )->register();
+			}
+		);
+
+		$this->assertSame( 'Wants', $args['labels']['name'] );
+		$this->assertSame( 'wants', $args['rewrite']['slug'] );
+	}
+
 	public function test_setters_win_over_constructor_array(): void {
 		$args = $this->registered_args(
 			'register_post_type_args',
