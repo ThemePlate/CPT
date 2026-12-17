@@ -141,7 +141,7 @@ class PostTypeTest extends WP_UnitTestCase {
 		$name = 'test';
 		$args = array( 'rewrite' => array( 'slug' => 'custom' ) );
 
-		( new PostType( $name ) )->config( $args )->labels( 'Want', 'Wants' )->register();
+		( new PostType( $name, $args ) )->labels( 'Want', 'Wants' )->register();
 
 		$type = get_post_type_object( $name );
 
@@ -149,6 +149,118 @@ class PostTypeTest extends WP_UnitTestCase {
 		$this->assertIsArray( $type->rewrite );
 		$this->assertNotSame( strtolower( $type->label ), $type->rewrite['slug'] );
 		$this->assertSame( $args['rewrite']['slug'], $type->rewrite['slug'] );
+	}
+
+	public function test_constructor_slug_survives_labels_even_if_derived(): void {
+		$args = $this->registered_args(
+			'register_post_type_args',
+			function () {
+				( new PostType( 'test', array( 'rewrite' => array( 'slug' => 'tests' ) ) ) )->labels( 'Want', 'Wants' )->register();
+			}
+		);
+
+		$this->assertSame( 'tests', $args['rewrite']['slug'] );
+	}
+
+	public function test_constructor_labels_win_over_generated(): void {
+		$labels = array(
+			'name'      => 'Custom Tests',
+			'menu_name' => 'Custom Menu',
+		);
+
+		( new PostType( 'test', compact( 'labels' ) ) )->register();
+
+		$type = get_post_type_object( 'test' );
+
+		$this->assertNotNull( $type );
+		$this->assertSame( $labels['name'], $type->labels->name );
+		$this->assertSame( $labels['menu_name'], $type->labels->menu_name );
+		$this->assertSame( 'Test', $type->labels->singular_name );
+	}
+
+	public function test_constructor_labels_win_after_labels_calls(): void {
+		$labels = array(
+			'name'      => 'Custom Tests',
+			'menu_name' => 'Custom Menu',
+		);
+
+		( new PostType( 'test', compact( 'labels' ) ) )->labels( 'Want', 'Wants' )->labels( 'Thing', 'Things' )->register();
+
+		$type = get_post_type_object( 'test' );
+
+		$this->assertNotNull( $type );
+		$this->assertSame( $labels['name'], $type->labels->name );
+		$this->assertSame( $labels['menu_name'], $type->labels->menu_name );
+		$this->assertSame( 'Thing', $type->labels->singular_name );
+	}
+
+	/** @dataProvider for_explicit_rewrite */
+	public function test_constructor_rewrite_wins_over_non_public( mixed $rewrite, mixed $expect ): void {
+		$args = $this->registered_args(
+			'register_post_type_args',
+			function () use ( $rewrite ) {
+				( new PostType( 'test', compact( 'rewrite' ) + array( 'public' => false ) ) )->labels( 'Want', 'Wants' )->register();
+			}
+		);
+
+		$this->assertFalse( $args['public'] );
+		$this->assertSame( $expect, $args['rewrite'] );
+	}
+
+	public function test_constructor_rewrite_true_reaches_wordpress(): void {
+		$args = $this->registered_args(
+			'register_post_type_args',
+			function () {
+				( new PostType( 'test', array( 'rewrite' => true ) ) )->labels( 'Want', 'Wants' )->register();
+			}
+		);
+
+		$this->assertTrue( $args['rewrite'] );
+	}
+
+	public function test_overridden_apply_opts_out_of_constructor_rules(): void {
+		$args = $this->registered_args(
+			'register_post_type_args',
+			function () {
+				$type = new class( 'test', array(
+					'labels'  => array( 'name' => 'Custom Tests' ),
+					'rewrite' => array( 'slug' => 'tests' ),
+				) ) extends PostType {
+					/** @param array<string, string> $labels */
+					protected function apply( array $labels, string $plural ): void {
+						$this->args['labels'] = array_merge( $this->args['labels'], $labels );
+
+						if ( false !== $this->args['rewrite'] && $this->defaults['rewrite']['slug'] === $this->args['rewrite']['slug'] ) {
+							$this->args['rewrite']['slug'] = $this->slugify( $plural );
+						}
+					}
+				};
+
+				$type->labels( 'Want', 'Wants' )->register();
+			}
+		);
+
+		$this->assertSame( 'Wants', $args['labels']['name'] );
+		$this->assertSame( 'wants', $args['rewrite']['slug'] );
+	}
+
+	public function test_setters_win_over_constructor_array(): void {
+		$args = $this->registered_args(
+			'register_post_type_args',
+			function () {
+				( new PostType(
+					'test',
+					array(
+						'menu_position' => 3,
+						'rewrite'       => array( 'slug' => 'custom' ),
+					)
+				) )->position( 9 )->public( false )->labels( 'Want', 'Wants' )->register();
+			}
+		);
+
+		$this->assertSame( 9, $args['menu_position'] );
+		$this->assertFalse( $args['public'] );
+		$this->assertFalse( $args['rewrite'] );
 	}
 
 	public function test_rewrite_if_non_public(): void {
@@ -183,6 +295,22 @@ class PostTypeTest extends WP_UnitTestCase {
 
 		$type->register();
 
+		$this->assertSame( $expect, use_block_editor_for_post_type( $post_type ) );
+	}
+
+	/** @dataProvider for_use_editor */
+	public function test_use_editor_from_constructor( ?bool $classic_editor, bool $expect ): void {
+		$post_type = 'test';
+		$args      = null === $classic_editor ? array() : compact( 'classic_editor' );
+
+		$passed = $this->registered_args(
+			'register_post_type_args',
+			function () use ( $post_type, $args ) {
+				( new PostType( $post_type, $args ) )->register();
+			}
+		);
+
+		$this->assertArrayNotHasKey( 'classic_editor', $passed );
 		$this->assertSame( $expect, use_block_editor_for_post_type( $post_type ) );
 	}
 

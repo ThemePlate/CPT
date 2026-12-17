@@ -24,6 +24,11 @@ abstract class Base implements CommonInterface {
 		),
 	);
 
+	/** @var array<string, string> */
+	private array $custom_labels = array();
+
+	private bool $custom_slug = false;
+
 
 	/** @return array<string, mixed> */
 	public function defaults(): array {
@@ -71,27 +76,19 @@ abstract class Base implements CommonInterface {
 
 		$this->defaults['rewrite']['slug'] = $names['slug'];
 
-		$this->config( $args );
+		$this->args = array_replace_recursive( $this->defaults, $this->args, $args );
 
-		if ( isset( $args['public'] ) && ! $args['public'] ) {
+		if ( isset( $args['public'] ) && ! $args['public'] && ! isset( $args['rewrite'] ) ) {
 			$this->args['rewrite'] = false;
 		}
+
+		if ( isset( $args['labels'] ) && is_array( $args['labels'] ) ) {
+			$this->custom_labels = $args['labels'];
+		}
+
+		$this->custom_slug = isset( $args['rewrite']['slug'] );
 
 		$this->labels( $names['singular'], $names['plural'] );
-
-	}
-
-
-	/** @param array<string, mixed> $config */
-	public function config( array $config ): self {
-
-		$this->args = array_replace_recursive( $this->defaults, $this->args, $config );
-
-		if ( isset( $config['public'] ) && ! $config['public'] ) {
-			$this->args['rewrite'] = false;
-		}
-
-		return $this;
 
 	}
 
@@ -145,9 +142,9 @@ abstract class Base implements CommonInterface {
 	/** @param array<string, string> $labels */
 	protected function apply( array $labels, string $plural ): void {
 
-		$this->args['labels'] = array_merge( $this->args['labels'], $labels );
+		$this->args['labels'] = array_merge( $this->args['labels'], $labels, $this->custom_labels );
 
-		if ( false !== $this->args['rewrite'] && $this->defaults['rewrite']['slug'] === $this->args['rewrite']['slug'] ) {
+		if ( ! $this->custom_slug && is_array( $this->args['rewrite'] ) && $this->defaults['rewrite']['slug'] === $this->args['rewrite']['slug'] ) {
 			$this->args['rewrite']['slug'] = $this->slugify( $plural );
 		}
 

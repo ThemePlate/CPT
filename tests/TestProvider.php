@@ -7,6 +7,39 @@
 namespace Tests;
 
 trait TestProvider {
+	/** @return array<string, mixed> */
+	private function registered_args( string $hook, callable $register ): array {
+		$captured = array();
+
+		add_filter(
+			$hook,
+			function ( array $args ) use ( &$captured ): array {
+				$captured = $args;
+
+				return $args;
+			}
+		);
+
+		$register();
+
+		return $captured;
+	}
+
+	/** @return array<string, array<int, mixed>> */
+	public function for_explicit_rewrite(): array {
+		return array(
+			'rewrite true'  => array( true, true ),
+			'rewrite false' => array( false, false ),
+			'rewrite array' => array(
+				array( 'slug' => 'custom' ),
+				array(
+					'with_front' => false,
+					'slug'       => 'custom',
+				),
+			),
+		);
+	}
+
 	/** @return array<string, string[]> */
 	public function for_name_parsing(): array {
 		return array(
